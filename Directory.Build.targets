@@ -5,4 +5,14 @@
 	<PropertyGroup>
 		<CodeAnalysisRuleSet />
 	</PropertyGroup>
+
+	<!-- AppendTargetFrameworkToOutputPath=false also drops the target framework from obj\.
+	     In multi-targeted projects, the inner builds then share obj\$(Configuration)\ and race
+	     on the same intermediate (ref) assembly, which breaks parallel solution builds with CS0006.
+	     Keep a per-framework intermediate folder; the shared bin\ output path is unaffected.
+	     TargetRefPath is derived from IntermediateOutputPath before this file is imported, so recompute it. -->
+	<PropertyGroup Condition=" '$(AppendTargetFrameworkToOutputPath)' == 'false' and '$(TargetFrameworks)' != '' and '$(TargetFramework)' != '' ">
+		<IntermediateOutputPath>$(IntermediateOutputPath)$(TargetFramework.ToLowerInvariant())\</IntermediateOutputPath>
+		<TargetRefPath Condition=" '$(ProduceReferenceAssembly)' == 'true' and '$(ProduceReferenceAssemblyInOutDir)' != 'true' ">$([MSBuild]::NormalizePath($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'ref', $(TargetFileName)))</TargetRefPath>
+	</PropertyGroup>
 </Project>
